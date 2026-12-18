@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Array Cardio 💪</title>
+    <link rel="icon" href="https://fav.farm/✅" />
+  </head>
+  <body>
+    <p><em>Psst: have a look at the JavaScript Console</em> 💁</p>
+    <script>
+      // Branch of 8. Double for loops and different data structure
+      const data = ["car", "car", "truck", "bike", "truck"];
+      const output = [];
+
+      for (let i = 0; i < data.length; i++) {
+        // Reset the flag for each item
+        let found = false;
+
+        for (let j = 0; j < output.length; j++) {
+          // Found an existing item with the same title
+          if (data[i] === output[j].title) {
+            output[j].count++;
+            found = true;
+            break; // If find the first match, skip comparing the other elements
+          }
+        }
+        // Add a new object if no matching title was found after looping over the output array
+        if (!found) {
+          output.push({ title: data[i], count: 1 });
+        }
+      }
+      console.log(output);
+
+      // Branch of 8. Reduce
+      // Which level of loop does reduce replace? The outer level loop!
+      const result = data.reduce((array, currentValue) => {
+        const target = array.find((el) => el.title === currentValue); // Inner loop
+
+        if (target) {
+          target.count++;
+        } else {
+          array.push({ title: currentValue, count: 1 });
+        }
+        return array;
+      }, []);
+
+      console.log(result);
+    </script>
+  </body>
+</html>

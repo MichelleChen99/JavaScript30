@@ -331,42 +331,6 @@
       //   return output;
       // });
       // console.log(obj);
-
-      // Branch of 8. Double for loops
-      // FIXME:
-      const data2 = ["car", "car", "truck", "bike", "truck"];
-      const output = [];
-      for (let i = 0; i < data2.length; i++) {
-        for (let j = 0; j < output.length; j++) {
-          if (output.length === 0) {
-            output.push({ title: data2[i], count: 0 });
-          }
-          output[j].count++;
-
-          if (data2[i] === output[j].title) {
-            output[j].count++;
-          }
-
-          if (data2[i] !== output[j].title) {
-            output.push({ title: data2[i], count: 0 });
-            output[j].count++;
-          }
-        }
-        return output;
-      }
-      console.log(output);
-
-      // const output = [];
-      // for (let i = 0; i < data.length; i++) {
-      //   for (let j = 0; j < output.length; j++) {
-      //     if (data[i] === output[j].title) {
-      //       output[j].count++;
-      //     } else {
-      //       output.push({ title: data[i], count: 0 });
-      //     }
-      //   }
-      // }
-      // console.log(output);
     </script>
   </body>
 </html>
