@@ -1,124 +1,177 @@
-### Goal
-透過CSS、JavaScript打造出一個實時的擬真機械時鐘。
+![Screenshot](./assets/screenshot.png)
 
-### Flow
-1. 取得當前的hour、minute、second
-2. 計算當前的時、分、秒針相應的旋轉角度
-3. 當指針指向12點鐘位置時，移除transition動畫
-4. 依step 2計算結果，轉動時、分、秒針
-5. 每隔1秒重複執行上述步驟
+## Goal
 
-### Decision
-1. 計算旋轉角度時，為何時、分、秒針都要多加 90 度？
-```javascript
-const secondDegrees = ((seconds / 60) * 360) + 90;
+打造一個依當下時間運轉，具備時、分、秒針的機械鐘。
 
-const minuteDegrees = ((minutes / 60) * 360) + ((seconds / 60) * 6) + 90;
+## Mechanism
 
-const hourDegrees = (((hours % 12) / 12) * 360) + ((minutes / 60) * 30) + 90; 
+### Structure
+
+#### 規劃時鐘結構的藍圖 --HTML
+
+```html
+<div class="clock">
+  <div class="clock-face">
+    <div class="hand hour-hand"></div>
+    <div class="hand min-hand"></div>
+    <div class="hand second-hand"></div>
+  </div>
+</div>
 ```
 
-因為CSS(style sheet)的畫法，指針是先指向9點鐘方向，再旋轉90度到12點鐘方向：
+- `clock`：負責時鐘呈現的外觀。（容器大小：380\*380 px）
+- `clock-face`：作為內部元素絕對定位的參考容器。（容器大小：300\*300 px）
+- `hand`：定義三根指針共用的定位，旋轉時的支點，及過渡效果。
+- `hour-hand`、`min-hand`、`second-hand`：將時、分、秒針設計成不同樣式。
+
+#### 畫出一個具體的時鐘 --CSS
+
 ```css
+/** 時鐘外觀 **/
 .clock {
-    position: relative;
-}
-.clock-face {
-    position: relative;
+  width: 30rem;
+  height: 30rem;
+  border: 20px solid white;
+  border-radius: 50%;
+  margin: 50px auto;
+  position: relative;
+  padding: 2rem;
+  box-shadow:
+    0 0 0 4px rgba(0, 0, 0, 0.1),
+    inset 0 0 0 3px #efefef,
+    inset 0 0 10px black,
+    0 0 10px rgba(0, 0, 0, 0.2);
 }
 
+/** 定位容器（鐘面） **/
+.clock-face {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/** 指針設定 **/
 .hand {
-    width: 50%;
-    height: 6px;
-    /* 指針寬度佔時鐘的50%，且高度很低，因此畫出來是橫的 */
-    background: black;
-    position: absolute;
-    top: 50%;
-    right: 50%;
-    /* 指針定位在鐘面的垂直、水平中線；配合上面的寬、高設定，就會畫出指向9點鐘方向的指針 */
-    transform-origin: right center;
-    /* 以指針右端為支點旋轉 */
-    transform: rotate(90deg);
-    /* 從9點鐘方向旋轉90度到12點鐘方向 */
+  width: 50%;
+  height: 6px;
+  /* 👆 寬度佔鐘面的50%，而高度只有6px，呈現為橫向線條 */
+  background: black;
+  position: absolute;
+  /* 👆 本例以設定了 position: relative 的 .clock-face 作為定位參考 */
+  top: 50%;
+  /* 將指針上緣定位至鐘面的水平中線 */
+  right: 50%;
+  /* 將指針右端定位至鐘面的垂直中線 */
+  translate: 0 -50%;
+  /* 向上移動自身高度的一半，使指針垂直置中 */
+  transform-origin: right center;
+  /* 將指針右端中心設為旋轉支點 */
+  transform: rotate(90deg);
+  /* 將初始方向由9點鐘轉至12點鐘 */
+  transition: transform 0.5s cubic-bezier(0.1, 2.7, 0.58, 1);
+  /* 模擬機械鐘的特性，創造出「指針輕微回彈」的效果 */
 }
 ```
 
-JS計算出來的旋轉角度，會直接在DOM裡面inline產生動態變化，
-也就是會覆蓋掉style sheet原本已經設定好的旋轉90度，所以才需要再加回去。
-```javascript
+#### 讓時鐘真正動起來 --JavaScript
+
+```js
 const secondHand = document.querySelector(".second-hand");
 const minuteHand = document.querySelector(".min-hand");
 const hourHand = document.querySelector(".hour-hand");
 
+// Manipulate inline CSS style
 secondHand.style.transform = `rotate(${secondDegrees}deg)`;
 minuteHand.style.transform = `rotate(${minuteDegrees}deg)`;
 hourHand.style.transform = `rotate(${hourDegrees}deg)`;
+
+setInterval(setClock, 1000);
 ```
 
-用JS補償90度是其中的一種解法。另一種解法是：
-一開始就畫縱向指針，配合CSS將指針依照自身寬度水平置中。
-相對的，指針的整個座標定位都需要修改，例如：
-```css
-.hand {
-  bottom: 50%;
-  left: 50%;
-  translate: -50% 0;
-  transform-origin: bottom center;
+- 透過`querySelector()`選取時、分、秒針的DOM節點，以供後續操作。
+- 透過`${xxxDegrees}`變數，由JS動態算出旋轉角度，覆蓋掉CSS原本`transform`的設定。
+- [setInterval(func, delay)](https://developer.mozilla.org/en-US/docs/Web/API/Window/setInterval)：每秒呼叫一次`setClock()`更新指針旋轉角度，看起來就像指針持續轉動。
+
+### Flow
+
+1. 取得當前的hour、minute、second
+2. 當指針指向12點鐘位置時，移除`transition`動畫
+3. 計算當前的時、分、秒針相應的旋轉角度
+4. 依step 2計算結果，轉動時、分、秒針
+5. 每隔1秒重複執行上述步驟
+
+## Implementation Notes
+
+### 1. 將時間換算成旋轉角度
+
+```js
+// setClock函式拆解 - Part 1
+const now = new Date();
+const seconds = now.getSeconds();
+const minutes = now.getMinutes();
+const hours = now.getHours();
+
+const CLOCK_HAND_OFFSET = 90; // 90 is a hand rotating offset
+const secondDegrees = (seconds / 60) * 360 + CLOCK_HAND_OFFSET;
+const minuteDegrees =
+  (minutes / 60) * 360 + (seconds / 60) * 6 + CLOCK_HAND_OFFSET;
+const hourDegrees =
+  ((hours % 12) / 12) * 360 + (minutes / 60) * 30 + CLOCK_HAND_OFFSET; // Use remainder operator to turn the outcome of getHours() from 24 into 12 hour format
+```
+
+- [Date()](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/Date)：配合`getSeconds()`、`getMinutes()`、`getHours()`，取得當下的時、分、秒數。
+- 統一使用`CLOCK_HAND_OFFSET`校正指針的起始角度：
+  - 依照CSS的版面設計，指針是橫的指向9點鐘方向，再旋轉90度到12點鐘方向。
+  - 如前所述，JS算出來的角度會覆蓋掉CSS的設定。如此一來，CSS原設定旋轉90度的效果（由9點鐘轉至12點鐘），也會被覆蓋掉，所以要補加回去。
+- 計算時、分針角度的時候，一併將較小的時間單位加進去，算出來的角度會更精確。
+
+### 2. 指針回到12點鐘方向時暫時停用`transition`
+
+```js
+function setTransition(hand, shouldReset) {
+  hand.style.transition = shouldReset ? "none" : "";
 }
-```
----
-2. 為何走到12點鐘當下會出現指針逆轉的問題？
-```css
-.hand {
-    transform-origin: right center;
-    transform: rotate(90deg);
-    transition: transform 0.5s cubic-bezier(0.1, 2.7, 0.58, 1);
-}
-```
-指針「前進」是每次計算的角度動態變化，上一次角度小於下一次角度產生的效果。
-譬如10秒走到11秒，其實就是指針從150度走到156度：
-```js
-((10 / 60) * 360) + 90 = 150; // 10秒
-((11 / 60) * 360) + 90 = 156; // 11秒
-```
 
-當秒針要走到12點鐘方向時，59秒到0秒的角度變化則是：
-```js
-((59 / 60) * 360) + 90 = 444; // 59秒
-((0 / 60) * 360) + 90 = 90; // 0秒
-```
-從444度走到90度的時候，由於transform套用了transition，
-瀏覽器會在前後兩個rotate()角度之間產生「中間值」，做出漸進式的變化，
-概念上類似：
-444 => 355.5 => 267 => 178.5 => 90
-
-視覺上就會變成「逆向旋轉」一圈，才到達12點鐘方向。
-這個問題在時、分、秒針都會發生。
-
-3. 如何解決指針逆轉的問題？
-當指針即將走到12點鐘的時候，讓指針的前後兩個角度「瞬間切換」，直接從444切換至90，中間無插值，就不會看到指針逆轉的現象。
-
-因此，我們要阻止瀏覽器從444度轉到90度的時候，產生transition的漸進變化效果。
-具體來說，就是將transition設為`none`，移除漸變效果。
-
-```js
+// setClock函式拆解 - Part 2
 const isSecondReset = seconds === 0;
 const isMinuteReset = minutes === 0 && seconds === 0;
 const isHourReset = hours % 12 === 0 && minutes === 0;
-
-function setTransition(hand, shouldReset) {
-    hand.style.transition = shouldReset ? "none" : "";
-} // 條件式地切換inline transition
 
 setTransition(secondHand, isSecondReset);
 setTransition(minuteHand, isMinuteReset);
 setTransition(hourHand, isHourReset);
 ```
 
-注意DOM style更新的順序：
-必須先設定此次角度變化是否需要transition，再更新transform，執行旋轉動作。
-如果不小心順序弄反，先旋轉完、再取消transition，就失去移除漸變的意義了。
+- 當指針即將走到12點鐘的時候，不是我們以為的59秒自然往前到60秒，背後其實是旋轉角度的數值變化：444度轉到90度（以秒針為例）。由於設定`transition`的關係，過渡效果期間會閃現「指針逆轉」。
+- 因此，將transition設為`none`，移除過渡效果。
+
+### 3. 總結`setClock`函式的完整流程：取得當下時間、確認是否停用`transition`，及更新指針旋轉角度
+
 ```js
-setTransition(secondHand, isSecondReset);
-secondHand.style.transform = `rotate(${secondDegrees}deg)`;
+function setClock() {
+  const now = new Date();
+  const seconds = now.getSeconds();
+  const minutes = now.getMinutes();
+  const hours = now.getHours();
+
+  const isSecondReset = seconds === 0;
+  const isMinuteReset = minutes === 0 && seconds === 0;
+  const isHourReset = hours % 12 === 0 && minutes === 0;
+
+  setTransition(secondHand, isSecondReset);
+  setTransition(minuteHand, isMinuteReset);
+  setTransition(hourHand, isHourReset);
+
+  const CLOCK_HAND_OFFSET = 90; // 90 is a hand rotating offset
+  const secondDegrees = (seconds / 60) * 360 + CLOCK_HAND_OFFSET;
+  const minuteDegrees =
+    (minutes / 60) * 360 + (seconds / 60) * 6 + CLOCK_HAND_OFFSET;
+  const hourDegrees =
+    ((hours % 12) / 12) * 360 + (minutes / 60) * 30 + CLOCK_HAND_OFFSET; // Use remainder operator to turn the outcome of getHours() from 24 into 12 hour format
+
+  secondHand.style.transform = `rotate(${secondDegrees}deg)`; // Manipulate inline CSS style
+  minuteHand.style.transform = `rotate(${minuteDegrees}deg)`;
+  hourHand.style.transform = `rotate(${hourDegrees}deg)`;
+}
 ```
